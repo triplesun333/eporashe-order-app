@@ -179,8 +179,15 @@ body{font-family:"M PLUS 1p",sans-serif;background:var(--bg);color:var(--tx);fon
 
     <!-- コスメ話（1年分） -->
     <div class="card">
-      <div class="card-head">💄 コスメ話（1年分）</div>
+      <div class="card-head">💄 コスメ話（年別・1年分）</div>
       <div class="card-body">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:var(--nvl);border:1.5px solid var(--nv);border-radius:var(--rs);">
+          <span style="font-size:12px;font-weight:800;color:var(--nv);">📅 対象の年</span>
+          <select id="cosme_year" onchange="switchYear('cosme')" style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:13px;font-weight:700;"></select>
+          <input type="number" id="cosme_year_new" placeholder="年を追加 例:2028" style="width:130px;padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:12px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="addYear('cosme')">＋追加</button>
+          <span style="font-size:11px;color:var(--tx3);">年を切り替えると、その年の分を入力・確認できます（アプリは今の年の分を自動で表示）</span>
+        </div>
         <div style="font-size:11px;color:var(--tx3);margin-bottom:10px;">各月のコスメ話（同梱サンプル）を登録してください。今月は金色でハイライト表示されます。</div>
         <div style="border:1px solid var(--bd);border-radius:var(--rs);overflow:hidden;">
           <div style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--bd);" id="cosme-row-1"><span style="font-size:12px;font-weight:800;color:var(--nv);min-width:36px;">1月</span><div class="fg" style="flex:1;"><input type="text" id="cosme_1" placeholder="例: サプルノーブルパウチ 2包"></div></div>
@@ -201,10 +208,17 @@ body{font-family:"M PLUS 1p",sans-serif;background:var(--bg);color:var(--tx);fon
 
     <!-- BDクーポン（1年分） -->
     <div class="card">
-      <div class="card-head">🎂 バースデークーポン番号（1年分）</div>
+      <div class="card-head">🎂 バースデークーポン番号（年別・1年分）</div>
       <div class="card-body">
         <div style="background:#fff0f6;border:1.5px solid #e879a0;border-radius:var(--rs);padding:9px 12px;margin-bottom:12px;font-size:11px;color:#7a004a;">
           💡 プレゼント内容（ミニコスメセット）・最低金額（5,400円）は固定です。月ごとのクーポン番号だけ入力してください。
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:var(--nvl);border:1.5px solid var(--nv);border-radius:var(--rs);">
+          <span style="font-size:12px;font-weight:800;color:var(--nv);">📅 対象の年</span>
+          <select id="bd_year" onchange="switchYear('bd')" style="padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:13px;font-weight:700;"></select>
+          <input type="number" id="bd_year_new" placeholder="年を追加 例:2028" style="width:130px;padding:5px 8px;border:1.5px solid var(--bd);border-radius:var(--rs);font-size:12px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="addYear('bd')">＋追加</button>
+          <span style="font-size:11px;color:var(--tx3);">年を切り替えると、その年の分を入力・確認できます（アプリは今の年の分を自動で表示）</span>
         </div>
         <div style="border:1px solid var(--bd);border-radius:var(--rs);overflow:hidden;">
           <div style="display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--bd);" id="bd-row-1"><span style="font-size:12px;font-weight:800;color:var(--nv);min-width:36px;">1月</span><div class="fg" style="flex:1;"><input type="text" id="bd_code_1" placeholder="例: HB7788"></div></div>
@@ -299,8 +313,64 @@ function doLogout() {
 
 function highlightCurrentMonth() {
   const m = new Date().getMonth() + 1;
-  const row = document.getElementById('cosme-row-' + m);
-  if (row) row.style.background = 'var(--gdl)';
+  const cy = new Date().getFullYear();
+  for (let i=1;i<=12;i++){
+    const r1 = document.getElementById('cosme-row-' + i); if (r1) r1.style.background = '';
+    const r2 = document.getElementById('bd-row-' + i); if (r2) r2.style.background = '';
+  }
+  if (String(_yearSel.cosme) === String(cy)) { const row = document.getElementById('cosme-row-' + m); if (row) row.style.background = 'var(--gdl)'; }
+  if (String(_yearSel.bd) === String(cy)) { const row2 = document.getElementById('bd-row-' + m); if (row2) row2.style.background = 'var(--gdl)'; }
+}
+
+// ========== 年別（コスメ話・BDクーポン番号） ==========
+let _yearData = {cosme:{}, bd:{}};
+let _yearSel = {cosme:new Date().getFullYear(), bd:new Date().getFullYear()};
+function _readBoxes(kind){
+  return Array.from({length:12},(_,i)=> kind==='cosme'
+    ? {month:i+1,this_month:get('cosme_'+(i+1))}
+    : {month:i+1,code:get('bd_code_'+(i+1)),gift:'ミニコスメセットプレゼント',min_amt:5400});
+}
+function _fillBoxes(kind, arr){
+  for(let i=1;i<=12;i++){
+    const e=(arr||[]).find(x=>x.month===i)||{};
+    if(kind==='cosme') set('cosme_'+i, e.this_month||''); else set('bd_code_'+i, e.code||'');
+  }
+}
+function _refreshYearSelect(kind){
+  const sel=document.getElementById(kind+'_year'); if(!sel) return;
+  const years=Object.keys(_yearData[kind]).map(Number).sort((a,b)=>a-b);
+  sel.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'年</option>').join('');
+  sel.value=String(_yearSel[kind]);
+}
+function switchYear(kind){
+  _yearData[kind][_yearSel[kind]] = _readBoxes(kind); // 今の年の入力を保存してから切り替える
+  const y=document.getElementById(kind+'_year').value;
+  _yearSel[kind]=Number(y);
+  _fillBoxes(kind,_yearData[kind][y]);
+  highlightCurrentMonth();
+}
+function addYear(kind){
+  const inp=document.getElementById(kind+'_year_new');
+  const y=Number(inp.value);
+  if(!y||y<2020||y>2100){showToast('年を4桁で入力してください（例：2028）','err');return;}
+  _yearData[kind][_yearSel[kind]] = _readBoxes(kind);
+  if(!_yearData[kind][y]) _yearData[kind][y]=_readBoxes(kind).map(e=>kind==='cosme'?{month:e.month,this_month:''}:{month:e.month,code:'',gift:'ミニコスメセットプレゼント',min_amt:5400});
+  _yearSel[kind]=y; inp.value='';
+  _refreshYearSelect(kind); _fillBoxes(kind,_yearData[kind][y]); highlightCurrentMonth();
+}
+function _initYears(s){
+  const cy=new Date().getFullYear();
+  const cosmeY=JSON.parse(JSON.stringify(s.cosme_talk_years||{}));
+  const bdY=JSON.parse(JSON.stringify(s.bd_monthly_years||{}));
+  // 従来の1年分は「今の年」の分として引き継ぐ（年別データが無い場合のみ）
+  if(!cosmeY[cy]) cosmeY[cy]=(s.cosme_talk||[]).map(c=>({month:c.month,this_month:c.this_month||''}));
+  if(!bdY[cy]) bdY[cy]=(s.bd_monthly||[]).map(b=>({month:b.month,code:b.code||'',gift:b.gift||'ミニコスメセットプレゼント',min_amt:b.min_amt||5400}));
+  if(!cosmeY[cy+1]) cosmeY[cy+1]=[];
+  if(!bdY[cy+1]) bdY[cy+1]=[];
+  _yearData={cosme:cosmeY, bd:bdY};
+  _yearSel={cosme:cy, bd:cy};
+  _refreshYearSelect('cosme'); _refreshYearSelect('bd');
+  _fillBoxes('cosme',cosmeY[cy]); _fillBoxes('bd',bdY[cy]);
 }
 
 async function loadSettings() {
@@ -315,10 +385,7 @@ function fillForm(s) {
   set('mc_code', mc.code||''); set('mc_label', mc.label||''); set('mc_disc', mc.discount||500);
   campaigns = (s.campaigns||[]).map(cp => settingsToCampaign(cp));
   renderCampaigns();
-  const cosme = s.cosme_talk || [];
-  cosme.forEach((c, i) => { set('cosme_' + (i+1), c.this_month || ''); });
-  const bdMonthly = s.bd_monthly || [];
-  bdMonthly.forEach((bd, i) => { set('bd_code_' + (i+1), bd.code || ''); });
+  _initYears(s); // コスメ話・BDクーポン番号（年別）
   if (s.updated_at) {
     document.getElementById('last-saved').textContent = s.updated_at;
     document.getElementById('hd-updated').textContent = '最終更新: ' + s.updated_at;
@@ -337,6 +404,8 @@ function settingsToCampaign(cp) {
     period: cp.period || '',
     date_start: toInputDate(cp.date_start || ''),
     date_end:   toInputDate(cp.date_end   || ''),
+    actual_start: cp.actual_start || '',
+    actual_end: cp.actual_end || '',
     products: cp.products || '',
     rules: cp.rules || [],
     coupon_code: cp.coupon_code || '',
@@ -439,6 +508,8 @@ function buildCampaignHTML(cp, i) {
         <div class="fg"><label>キャンペーン名</label><input type="text" value="${cp.name||''}" onchange="updateCp(${i},'name',this.value)"></div>
         <div class="fg"><label>開始日</label><input type="date" value="${cp.date_start||''}" onchange="updateCp(${i},'date_start',this.value)"></div>
         <div class="fg"><label>終了日</label><input type="date" value="${cp.date_end||''}" onchange="updateCp(${i},'date_end',this.value)"></div>
+        <div class="fg"><label>実際の開始日時（時刻まで・任意）</label><input type="text" placeholder="例: 2026/12/29 19:00" value="${(cp.actual_start||'').replace(/"/g,'&quot;')}" onchange="updateCp(${i},'actual_start',this.value)"></div>
+        <div class="fg"><label>実際の終了日時（時刻なしでも可・任意）</label><input type="text" placeholder="例: 2027/1/4" value="${(cp.actual_end||'').replace(/"/g,'&quot;')}" onchange="updateCp(${i},'actual_end',this.value)"></div>
         <div class="fg fgrid-full"><label>対象商品名（表示用）</label><input type="text" value="${cp.products||''}" onchange="updateCp(${i},'products',this.value)"></div>
       </div>
       ${typeSpecific}
@@ -475,12 +546,39 @@ function applyJsonImport() {
   if (!raw) { msg.style.color='var(--rd)'; msg.textContent='JSONを入力してください'; return; }
   try {
     const data = JSON.parse(raw);
-    if (!Array.isArray(data)) throw new Error('配列形式で入力してください');
-    campaigns = data.map(cp => settingsToCampaign(cp));
-    renderCampaigns();
+    let done = [];
+    if (Array.isArray(data)) {
+      // 従来どおり：キャンペーンの配列
+      campaigns = data.map(cp => settingsToCampaign(cp));
+      renderCampaigns();
+      done.push('キャンペーン ' + campaigns.length + '件');
+    } else if (data && typeof data === 'object') {
+      // 新形式：campaigns / cosme_talk_years / bd_monthly_years（どれか1つ以上）
+      if (Array.isArray(data.campaigns)) {
+        campaigns = data.campaigns.map(cp => settingsToCampaign(cp));
+        renderCampaigns();
+        done.push('キャンペーン ' + campaigns.length + '件');
+      }
+      if (data.cosme_talk_years && typeof data.cosme_talk_years === 'object') {
+        _yearData.cosme[_yearSel.cosme] = _readBoxes('cosme');
+        Object.keys(data.cosme_talk_years).forEach(y => { _yearData.cosme[y] = data.cosme_talk_years[y]; });
+        _refreshYearSelect('cosme'); _fillBoxes('cosme', _yearData.cosme[_yearSel.cosme]);
+        done.push('コスメ話（' + Object.keys(data.cosme_talk_years).join('・') + '年）');
+      }
+      if (data.bd_monthly_years && typeof data.bd_monthly_years === 'object') {
+        _yearData.bd[_yearSel.bd] = _readBoxes('bd');
+        Object.keys(data.bd_monthly_years).forEach(y => { _yearData.bd[y] = data.bd_monthly_years[y]; });
+        _refreshYearSelect('bd'); _fillBoxes('bd', _yearData.bd[_yearSel.bd]);
+        done.push('BDクーポン番号（' + Object.keys(data.bd_monthly_years).join('・') + '年）');
+      }
+      highlightCurrentMonth();
+      if (!done.length) throw new Error('キャンペーンの配列、または campaigns / cosme_talk_years / bd_monthly_years を入れてください');
+    } else {
+      throw new Error('配列形式、またはオブジェクト形式で入力してください');
+    }
     box.value = '';
     msg.style.color = 'var(--ok)';
-    msg.textContent = '✅ ' + campaigns.length + '件を適用しました！「保存する」を押して確定してください。';
+    msg.textContent = '✅ ' + done.join('、') + ' を適用しました！「保存する」を押して確定してください。';
   } catch(e) {
     msg.style.color = 'var(--rd)';
     msg.textContent = '❌ JSONエラー：' + e.message;
@@ -538,8 +636,9 @@ function importExcel(input) {
 function openExport() {
   const s = _savedSettings;
   const mc = s.monthly_coupon || {};
-  const bd = s.bd_monthly || [];
-  const cosme = s.cosme_talk || [];
+  const _cy = new Date().getFullYear();
+  const bd = (s.bd_monthly_years && s.bd_monthly_years[_cy] && s.bd_monthly_years[_cy].length) ? s.bd_monthly_years[_cy] : (s.bd_monthly || []);
+  const cosme = (s.cosme_talk_years && s.cosme_talk_years[_cy] && s.cosme_talk_years[_cy].length) ? s.cosme_talk_years[_cy] : (s.cosme_talk || []);
   const now = new Date();
   const thisMonth = now.getMonth() + 1;
   const today = now.toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\//g,'/');
@@ -693,7 +792,7 @@ async function saveSettings() {
   const btn = document.getElementById('save-btn');
   btn.disabled = true; btn.textContent = '保存中…';
   const apiCampaigns = campaigns.map(cp => {
-    const base = {type:cp.type, name:cp.name, date_start:toStorageDate(cp.date_start||''), date_end:toStorageDate(cp.date_end||''), period:cp.period||'', products:cp.products, note:cp.note||''};
+    const base = {type:cp.type, name:cp.name, date_start:toStorageDate(cp.date_start||''), date_end:toStorageDate(cp.date_end||''), period:cp.period||'', products:cp.products, note:cp.note||'', actual_start:cp.actual_start||'', actual_end:cp.actual_end||''};
     if(cp.type==='A'||cp.type==='B'||cp.type==='F') base.rules=cp.rules;
     else if(cp.type==='C'){base.coupon_code=cp.coupon_code;base.discount_pct=Number(cp.discount_pct);base.disc_amount=Number(cp.disc_amount||0);base.min_amount=Number(cp.min_amount);base.target_keywords=cp.target_keywords;base.target_codes=cp.target_codes||'';base.early_codes=cp.early_codes||'';base.early_end=cp.early_end||'';}
     else if(cp.type==='D'){base.gift_name=cp.gift_name;base.gift_min=Number(cp.gift_min);}
@@ -701,14 +800,20 @@ async function saveSettings() {
     else if(cp.type==='G'){/* noteのみ、baseに含まれている */}
     return base;
   });
-  const cosmeTalk = Array.from({length:12}, (_,i) => ({month:i+1,this_month:get('cosme_'+(i+1))}));
-  const bdMonthly = Array.from({length:12}, (_,i) => ({month:i+1,code:get('bd_code_'+(i+1)),gift:'ミニコスメセットプレゼント',min_amt:5400}));
+  // 年別データ：今画面に出ている年の入力を取り込んでから、全部の年を送る
+  _yearData.cosme[_yearSel.cosme] = _readBoxes('cosme');
+  _yearData.bd[_yearSel.bd] = _readBoxes('bd');
+  const _cy = new Date().getFullYear();
+  const cosmeTalk = _yearData.cosme[_cy] || [];   // 従来形式（今の年の分）
+  const bdMonthly = _yearData.bd[_cy] || [];
   const body = {
     password:sessionPw,
     mc_code:get('mc_code'),mc_label:get('mc_label'),mc_disc:get('mc_disc'),
     campaigns_json:JSON.stringify(apiCampaigns),
     cosme_talk_json:JSON.stringify(cosmeTalk),
     bd_monthly_json:JSON.stringify(bdMonthly),
+    cosme_years_json:JSON.stringify(_yearData.cosme),
+    bd_years_json:JSON.stringify(_yearData.bd),
   };
   try {
     await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
@@ -717,6 +822,10 @@ async function saveSettings() {
     document.getElementById('last-saved').textContent=now;
     // _savedSettingsを更新
     _savedSettings.campaigns = apiCampaigns;
+    _savedSettings.cosme_talk_years = JSON.parse(JSON.stringify(_yearData.cosme));
+    _savedSettings.bd_monthly_years = JSON.parse(JSON.stringify(_yearData.bd));
+    _savedSettings.cosme_talk = cosmeTalk;
+    _savedSettings.bd_monthly = bdMonthly;
     _savedSettings.monthly_coupon = {code:get('mc_code'),label:get('mc_label'),discount:Number(get('mc_disc'))};
     showToast('✅ 保存しました！', 'ok');
   } catch(e) {
