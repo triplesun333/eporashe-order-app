@@ -1046,15 +1046,20 @@ function pctCpnCalc(cp){
   let eEnd=null;
   if(cp.early_end){ eEnd=new Date(cp.early_end.replace(/\//g,'-')); eEnd.setHours(23,59,59,999); }
   const now=getNow();
-  let base=0;
+  let base=0, disc=0;
+  const pctN=Number(cp.discount_pct);
   cart.forEach(c=>{
     if(c.isCampaignFixed) return; // キャンペーン価格・セット価格の商品は対象外
     if(String(c.name||'').indexOf('アウトレット')!==-1) return; // アウトレット商品は対象外
     const code=String(c.code||'');
-    if(codes.includes(code) || (early.includes(code) && (!eEnd || now<=eEnd))) base+=c.price*c.qty;
+    if(codes.includes(code) || (early.includes(code) && (!eEnd || now<=eEnd))){
+      base+=c.price*c.qty;
+      // 1本ごとの値引額を四捨五入（基幹・ECと同じ）してから本数を掛ける
+      disc+=Math.round(c.price*pctN/100)*c.qty;
+    }
   });
   if(!base) return {err:'対象商品がカートに入っていません'};
-  return {disc:Math.floor(base*Number(cp.discount_pct)/100), base};
+  return {disc:disc, base};
 }
 function recheckPctCpn(){
   if(!st.cpnKey || st.cpnKey.indexOf('c_')!==0) return;
