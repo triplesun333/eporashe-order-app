@@ -1054,8 +1054,8 @@ function pctCpnCalc(cp){
     const code=String(c.code||'');
     if(codes.includes(code) || (early.includes(code) && (!eEnd || now<=eEnd))){
       base+=c.price*c.qty;
-      // 1本ごとの値引額を四捨五入（基幹・ECと同じ）してから本数を掛ける
-      disc+=Math.round(c.price*pctN/100)*c.qty;
+      // 1本ごとに「値引後の価格」を四捨五入（基幹・ECと同じ）し、値引額＝定価−値引後価格 に本数を掛ける
+      disc+=(c.price-Math.round(c.price*(100-pctN)/100))*c.qty;
     }
   });
   if(!base) return {err:'対象商品がカートに入っていません'};
